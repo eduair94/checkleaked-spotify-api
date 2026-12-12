@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 - Unreleased
+## 2.1.0 - 2026-12-12
 
 ### Added
 
@@ -25,7 +25,7 @@
 - `tracks.get` (and album tracks in `albums.get`) now fill `preview_url` for most tracks (it was always `null`), and
   album tracks list their own artists (featured artists included) instead of repeating the album artists.
 
-## 2.0.1 - Unreleased
+## 2.0.1 - never published to npm (included in 2.1.0)
 
 The first 2.x release on npm: 2.0.0 was never published there, so coming from 1.x read the 2.0.0 section below as
 well. Matches the Python SDK `checkleaked-spotify-api` 2.0.1 and the Spotify Data API as of 2026-10-13.
@@ -69,7 +69,7 @@ well. Matches the Python SDK `checkleaked-spotify-api` 2.0.1 and the Spotify Dat
   `/search` with an invalid `type` and on `/search_top_results`, `/search_suggestions` and `/search_lyrics` without
   `q`. Every old body field is still in `error.body`. Branch on `error.status === 400` or the new codes.
 
-## 2.0.0 - never published to npm
+## 2.0.0 - never published to npm (included in 2.1.0)
 
 This version was never published to npm (npm's `latest` is still 1.0.0; 2.0.1 is the first 2.x release there). It
 matched the Spotify Data API spec 1.2.0 and the Python SDK `checkleaked-spotify-api` 2.0.0 (on PyPI since 2026-10-13).
