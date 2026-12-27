@@ -1,7 +1,39 @@
 {
   "version": "1.2.0",
-  "totalOps": 121,
+  "totalOps": 130,
   "tags": [
+    {
+      "tag": "Account",
+      "namespace": "account",
+      "className": "AccountResource",
+      "filename": "account",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/usage",
+          "key": "get_usage",
+          "typeName": "GetUsageData",
+          "summary": "Balance and usage of your key",
+          "params": [
+            {
+              "name": "days",
+              "in": "query",
+              "required": false,
+              "type": "integer",
+              "enum": [
+                7,
+                30,
+                90
+              ],
+              "default": 30,
+              "description": "Days of usage to show, today included."
+            }
+          ],
+          "body": null,
+          "bodyRequired": false
+        }
+      ]
+    },
     {
       "tag": "AI",
       "namespace": "ai",
@@ -854,6 +886,16 @@
               "required": false,
               "type": "string",
               "description": "Comma-separated list of streaming providers to contrast against.\nAppends a `_contrast` field to the response with cross-platform matching data.\nAvailable providers: `ytmusic`, `applemusic`, `amazonmusic`, `tencentmusic`, `pandora`, `gaana`.\n"
+            },
+            {
+              "name": "include",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "enum": [
+                "insights"
+              ],
+              "description": "`insights`: `data.artistUnion.insights`, the artist's genre / mood / activity profile\nand tempo from their top tracks (as `/artist_insights`; about +0.3 s, cached 12 h).\n`include_status` reports `{requested, resolved}`.\n"
             }
           ],
           "body": null,
@@ -1565,6 +1607,13 @@
                 "0"
               ],
               "description": "Set to `false` to skip the cached copy and fetch fresh data (the cache is updated with the result). A URL is refreshed at most once every 10 seconds."
+            },
+            {
+              "name": "include",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Comma-separated extra data in every entry's `trackMetadata` (each option adds time; a\nvalue that could not be fetched is `null`). The body stays a list, so the\n`X-Include-Status` header reports `option=resolved/requested` (on a freshly built\nresponse; a copy served from the cache carries the extras without the header):\n- `insights`: genres, moods, activities, tags, `bpm`, `credits`, `has_lyrics`,\n  `languages` per track (as `/tracks?include=insights`; about +1-4 s for 200 entries,\n  cached 24 h per track).\n- `playcount`: lifetime plays per track (the entry's own `rankingMetric` is the chart\n  period's streams; about +3-8 s for 200 entries the first time, cached 1 h).\n"
             }
           ],
           "body": null,
@@ -1687,6 +1736,13 @@
                 "0"
               ],
               "description": "Set to `false` to skip the cached copy and fetch fresh data (the cache is updated with the result). A URL is refreshed at most once every 10 seconds."
+            },
+            {
+              "name": "include",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Comma-separated extra data in every entry's `trackMetadata` (each option adds time; a\nvalue that could not be fetched is `null`). The body stays a list, so the\n`X-Include-Status` header reports `option=resolved/requested` (on a freshly built\nresponse; a copy served from the cache carries the extras without the header):\n- `insights`: genres, moods, activities, tags, `bpm`, `credits`, `has_lyrics`,\n  `languages` per track (as `/tracks?include=insights`; about +1-4 s for 200 entries,\n  cached 24 h per track).\n- `playcount`: lifetime plays per track (the entry's own `rankingMetric` is the chart\n  period's streams; about +3-8 s for 200 entries the first time, cached 1 h).\n"
             }
           ],
           "body": null,
@@ -2041,7 +2097,8 @@
               "name": "q",
               "in": "query",
               "required": true,
-              "type": "string"
+              "type": "string",
+              "description": "Search text, or a SoundCloud track id (6+ digits), `soundcloud:tracks:<id>` URN, or track URL."
             },
             {
               "name": "onlyLinks",
@@ -2049,9 +2106,173 @@
               "required": false,
               "type": "boolean",
               "default": false,
-              "description": "Return only the download object, without Spotify track data."
+              "description": "Return only the download object, without the track metadata."
             }
           ],
+          "body": null,
+          "bodyRequired": false
+        },
+        {
+          "method": "GET",
+          "path": "/download_catalog",
+          "key": "get_download_catalog",
+          "typeName": "GetDownloadCatalogData",
+          "summary": "Download catalog (bulk)",
+          "params": [
+            {
+              "name": "provider",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "enum": [
+                "youtube",
+                "soundcloud"
+              ],
+              "description": "`youtube` (AAC .m4a) or `soundcloud` (.mp3)."
+            },
+            {
+              "name": "media_type",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "enum": [
+                "audio",
+                "video"
+              ]
+            },
+            {
+              "name": "quality",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Stored quality, comma-separated (e.g. `best`, `sc`, `128K`)."
+            },
+            {
+              "name": "ext",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "File type, comma-separated (m4a, mp3, mp4, webm...)."
+            },
+            {
+              "name": "ids",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "YouTube video ids or SoundCloud ids (`sc_<slug>`), up to 500."
+            },
+            {
+              "name": "spotify_ids",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Spotify track ids, up to 500."
+            },
+            {
+              "name": "isrc",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "ISRC codes, up to 500."
+            },
+            {
+              "name": "linked",
+              "in": "query",
+              "required": false,
+              "type": "boolean",
+              "description": "Only files linked (true) or not linked (false) to a Spotify track."
+            },
+            {
+              "name": "since",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Stored on or after: YYYY-MM-DD, ISO time or Unix timestamp."
+            },
+            {
+              "name": "until",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Stored before: YYYY-MM-DD, ISO time or Unix timestamp."
+            },
+            {
+              "name": "min_size",
+              "in": "query",
+              "required": false,
+              "type": "integer",
+              "description": "Bytes."
+            },
+            {
+              "name": "max_size",
+              "in": "query",
+              "required": false,
+              "type": "integer",
+              "description": "Bytes."
+            },
+            {
+              "name": "min_duration",
+              "in": "query",
+              "required": false,
+              "type": "number",
+              "description": "Seconds."
+            },
+            {
+              "name": "max_duration",
+              "in": "query",
+              "required": false,
+              "type": "number",
+              "description": "Seconds."
+            },
+            {
+              "name": "order",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "type": "integer",
+              "default": 100,
+              "description": "Rows per call: 1-1000 for json, 1-10000 for ndjson/csv."
+            },
+            {
+              "name": "cursor",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "`next_cursor` of the previous page."
+            },
+            {
+              "name": "format",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "enum": [
+                "json",
+                "ndjson",
+                "csv"
+              ],
+              "default": "json"
+            }
+          ],
+          "body": null,
+          "bodyRequired": false
+        },
+        {
+          "method": "GET",
+          "path": "/download_catalog/stats",
+          "key": "get_download_catalog_stats",
+          "typeName": "GetDownloadCatalogStatsData",
+          "summary": "Download catalog totals",
+          "params": [],
           "body": null,
           "bodyRequired": false
         }
@@ -2175,6 +2396,194 @@
           "key": "get_health_cluster_strict",
           "typeName": "GetHealthClusterStrictData",
           "summary": "Strict cluster health",
+          "params": [],
+          "body": null,
+          "bodyRequired": false
+        }
+      ]
+    },
+    {
+      "tag": "History",
+      "namespace": "history",
+      "className": "HistoryResource",
+      "filename": "history",
+      "ops": [
+        {
+          "method": "GET",
+          "path": "/history/track",
+          "key": "get_history_track",
+          "typeName": "GetHistoryTrackData",
+          "summary": "Track play-count history",
+          "params": [
+            {
+              "name": "id",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "One Spotify ID, URI or open.spotify.com URL. Use `id` or `ids`."
+            },
+            {
+              "name": "ids",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Up to 50 comma-separated IDs. Ids without history are listed in `missing`."
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "First day, `YYYY-MM-DD` (UTC). Default 89 days before `to`; a range covers at most 366 days."
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Last day, `YYYY-MM-DD` (UTC). Default today."
+            },
+            {
+              "name": "format",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json",
+              "description": "`csv` returns a CSV download, one row per item and day."
+            }
+          ],
+          "body": null,
+          "bodyRequired": false
+        },
+        {
+          "method": "GET",
+          "path": "/history/artist",
+          "key": "get_history_artist",
+          "typeName": "GetHistoryArtistData",
+          "summary": "Artist monthly-listener history",
+          "params": [
+            {
+              "name": "id",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "One Spotify ID, URI or open.spotify.com URL. Use `id` or `ids`."
+            },
+            {
+              "name": "ids",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Up to 50 comma-separated IDs. Ids without history are listed in `missing`."
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "First day, `YYYY-MM-DD` (UTC). Default 89 days before `to`; a range covers at most 366 days."
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Last day, `YYYY-MM-DD` (UTC). Default today."
+            },
+            {
+              "name": "format",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json",
+              "description": "`csv` returns a CSV download, one row per item and day."
+            }
+          ],
+          "body": null,
+          "bodyRequired": false
+        },
+        {
+          "method": "GET",
+          "path": "/history/watchlist",
+          "key": "get_history_watchlist",
+          "typeName": "GetHistoryWatchlistData",
+          "summary": "Your watched items",
+          "params": [],
+          "body": null,
+          "bodyRequired": false
+        },
+        {
+          "method": "POST",
+          "path": "/history/watch",
+          "key": "post_history_watch",
+          "typeName": "PostHistoryWatchData",
+          "summary": "Watch a track or artist",
+          "params": [
+            {
+              "name": "type",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "enum": [
+                "track",
+                "artist"
+              ],
+              "description": "Also accepted in a JSON body."
+            },
+            {
+              "name": "id",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "description": "The track or artist ID, URI or URL. Also accepted in a JSON body."
+            }
+          ],
+          "body": null,
+          "bodyRequired": false
+        },
+        {
+          "method": "DELETE",
+          "path": "/history/watch",
+          "key": "delete_history_watch",
+          "typeName": "DeleteHistoryWatchData",
+          "summary": "Stop watching an item",
+          "params": [
+            {
+              "name": "type",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "enum": [
+                "track",
+                "artist"
+              ],
+              "description": "Also accepted in a JSON body."
+            },
+            {
+              "name": "id",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "description": "The track or artist ID, URI or URL. Also accepted in a JSON body."
+            }
+          ],
+          "body": null,
+          "bodyRequired": false
+        },
+        {
+          "method": "GET",
+          "path": "/history/status",
+          "key": "get_history_status",
+          "typeName": "GetHistoryStatusData",
+          "summary": "History collection status",
           "params": [],
           "body": null,
           "bodyRequired": false
@@ -2593,6 +3002,13 @@
               "required": false,
               "type": "string",
               "description": "ISO 3166-1 alpha-2 country code. Filters availability and relinks tracks for that market."
+            },
+            {
+              "name": "include",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Comma-separated extra data on every track (each option adds time; a value that\ncould not be fetched is `null` and `include_status` reports `{requested, resolved}`):\n- `insights`: genres, moods, activities, tags, `bpm`, `credits`, `has_lyrics`,\n  `languages` per track (as `/tracks?include=insights`).\n- `playcount`: lifetime plays per track, as a number. Counts the page already carries are kept; the others take about\n  +1-4 s for 100 tracks the first time (cached 1 h).\n"
             }
           ],
           "body": null,
@@ -2705,6 +3121,13 @@
               "required": false,
               "type": "string",
               "description": "Comma-separated list of streaming providers to contrast against.\nAppends a `_contrast` field to the response with cross-platform matching data.\nAvailable providers: `ytmusic`, `applemusic`, `amazonmusic`, `tencentmusic`, `pandora`, `gaana`.\n"
+            },
+            {
+              "name": "include",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Comma-separated extra data on every hit of the tracks bucket (`type=tracks` or\n`multi`), added next to the hit's `data` fields; other buckets are unchanged (400 with\n`search_top_results=true`, whose body has no tracks bucket). A value\nthat could not be fetched is `null` and `include_status` reports `{requested, resolved}`:\n- `playcount`: lifetime plays as a number (about +0.5-1 s for 10 tracks, cached 1 h).\n- `insights`: genres, moods, activities, tags, `bpm`, `credits`, `has_lyrics`,\n  `languages` (as `/tracks?include=insights`; about +0.1-0.3 s).\n"
             }
           ],
           "body": null,
@@ -3563,6 +3986,13 @@
               "required": false,
               "type": "number",
               "description": "Tunable attributes: `min_*`, `max_*` and `target_*` for acousticness, danceability,\nduration_ms, energy, instrumentalness, key, liveness, loudness, mode, popularity,\nspeechiness, tempo, time_signature and valence (e.g. `min_tempo=120`). Only\n`target_energy` is listed here; the others work the same way.\n"
+            },
+            {
+              "name": "include",
+              "in": "query",
+              "required": false,
+              "type": "string",
+              "description": "Comma-separated extra data on every track (each option adds time; a value that\ncould not be fetched is `null` and `include_status` reports `{requested, resolved}`):\n- `insights`: genres, moods, activities, tags, `bpm`, `credits`, `has_lyrics`,\n  `languages` per track (as `/tracks?include=insights`).\n- `playcount`: lifetime plays per track, as a number. About +0.3-2 s for 20 tracks (cached 1 h).\n"
             }
           ],
           "body": null,

@@ -61,6 +61,7 @@ export type { SpotifyApiErrorInit, SpotifyApiErrorCode } from './errors';
 export { PROVIDERS, resolveConfig, SDK_VERSION, DEFAULT_USER_AGENT, DEFAULT_TIMEOUT_MS, DEFAULT_RETRIES, DEFAULT_RETRY_DELAY_MS, DEFAULT_MAX_RETRY_DELAY_MS, DEFAULT_GATEWAY_TIMEOUT_RETRIES } from './config';
 export type { ResolvedConfig } from './config';
 export { buildPath } from './resources/base';
+export type { KeyUsage } from './key-usage';
 export { normalizeId, normalizeIds } from './ids';
 export { paginate, collect } from './pagination';
 export type { PaginateOptions, PageFetcher } from './pagination';

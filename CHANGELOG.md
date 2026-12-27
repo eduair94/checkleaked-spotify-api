@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0 - 2026-12-27
+
+### Added
+
+- Local MCP server: `npx -y @checkleaked/spotify-api mcp` starts it over stdio, with your key in `SPOTIFY_API_KEY`. The
+  tools are the ones of the hosted server, `https://spotify-proxy.checkleaked.cc/mcp`, so new tools need no update.
+- `account.usage({ days })` (`GET /usage`): requests left, when the key ends, how long the balance lasts and the use per
+  day and endpoint. It is free. Direct keys only (`provider: 'proxy'`). From a terminal:
+  `npx -y @checkleaked/spotify-api usage`. Types `KeyUsage`, `AccountUsageParams`.
+- `history`: `track` and `artist` (daily play counts, streams, monthly listeners, followers and world rank),
+  `watchlist`, `watch`, `unwatch` and `status` (`/history/*`).
+- `downloads.catalog()` and `downloads.catalogStats()` (`GET /download_catalog`, `/download_catalog/stats`).
+- User agent `@checkleaked/spotify-api/2.2.0`.
+
 ## 2.1.0 - 2026-12-12
 
 ### Added

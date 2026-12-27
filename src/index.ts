@@ -16,6 +16,7 @@ export {
 } from './config';
 export type { ResolvedConfig } from './config';
 export { buildPath } from './resources/base';
+export type { KeyUsage } from './key-usage';
 export { normalizeId, normalizeIds } from './ids';
 export { paginate, collect } from './pagination';
 export type { PaginateOptions, PageFetcher } from './pagination';
@@ -35,6 +36,7 @@ export type {
   ClientConfig,
 } from './types/common';
 export * from './generated/responses';
+export * from './resources/account';
 export * from './resources/ai';
 export * from './resources/albums';
 export * from './resources/analysis';
@@ -47,6 +49,7 @@ export * from './resources/concerts';
 export * from './resources/downloads';
 export * from './resources/episodes';
 export * from './resources/health';
+export * from './resources/history';
 export * from './resources/lookups';
 export * from './resources/markets';
 export * from './resources/partner';

@@ -2,6 +2,7 @@
 import { SpotifyHttpClient } from './core';
 import type { ClientConfig, RequestOverrides } from './types/common';
 import type { ApiStatus } from './resources/health';
+import { AccountResource } from './resources/account';
 import { AiResource } from './resources/ai';
 import { AlbumsResource } from './resources/albums';
 import { AnalysisResource } from './resources/analysis';
@@ -14,6 +15,7 @@ import { ConcertsResource } from './resources/concerts';
 import { DownloadsResource } from './resources/downloads';
 import { EpisodesResource } from './resources/episodes';
 import { HealthResource } from './resources/health';
+import { HistoryResource } from './resources/history';
 import { LookupsResource } from './resources/lookups';
 import { MarketsResource } from './resources/markets';
 import { PartnerResource } from './resources/partner';
@@ -31,6 +33,7 @@ import { WebhooksResource } from './resources/webhooks';
  * resource namespace, e.g. `client.search.search({ q: 'daft punk' })`.
  */
 export class SpotifyApiClient extends SpotifyHttpClient {
+  readonly account: AccountResource;
   readonly ai: AiResource;
   readonly albums: AlbumsResource;
   readonly analysis: AnalysisResource;
@@ -43,6 +46,7 @@ export class SpotifyApiClient extends SpotifyHttpClient {
   readonly downloads: DownloadsResource;
   readonly episodes: EpisodesResource;
   readonly health: HealthResource;
+  readonly history: HistoryResource;
   readonly lookups: LookupsResource;
   readonly markets: MarketsResource;
   readonly partner: PartnerResource;
@@ -57,6 +61,7 @@ export class SpotifyApiClient extends SpotifyHttpClient {
 
   constructor(config: ClientConfig) {
     super(config);
+    this.account = new AccountResource(this);
     this.ai = new AiResource(this);
     this.albums = new AlbumsResource(this);
     this.analysis = new AnalysisResource(this);
@@ -69,6 +74,7 @@ export class SpotifyApiClient extends SpotifyHttpClient {
     this.downloads = new DownloadsResource(this);
     this.episodes = new EpisodesResource(this);
     this.health = new HealthResource(this);
+    this.history = new HistoryResource(this);
     this.lookups = new LookupsResource(this);
     this.markets = new MarketsResource(this);
     this.partner = new PartnerResource(this);

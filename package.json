@@ -1,7 +1,7 @@
 {
   "name": "@checkleaked/spotify-api",
-  "version": "2.1.0",
-  "description": "Zero-dependency TypeScript SDK for the Spotify Data API (checkleaked). RapidAPI spotify81-compatible. Fully typed coverage of every endpoint.",
+  "version": "2.2.0",
+  "description": "Zero-dependency TypeScript SDK and local MCP server for the Spotify Data API (checkleaked). RapidAPI spotify81-compatible. Fully typed coverage of every endpoint.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -14,6 +14,10 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "spotify-api": "./dist/cli.js"
+  },
+  "mcpName": "cc.checkleaked/spotify-data",
   "files": [
     "dist",
     "README.md",
@@ -25,7 +29,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsup",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -50,6 +54,10 @@
     "concerts",
     "typescript",
     "sdk",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
     "api-client"
   ],
   "repository": {

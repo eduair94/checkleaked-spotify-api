@@ -16,9 +16,11 @@ function capturingClient(body: unknown = { success: true, data: { ok: true } }) 
 }
 
 describe('resource namespaces', () => {
-  it('exposes all 23 public namespaces on the client', () => {
+  it('exposes all 25 public namespaces on the client', () => {
     const { client } = capturingClient();
     const namespaces = [
+      'account',
+      'history',
       'search',
       'albums',
       'artists',
@@ -298,5 +300,29 @@ describe('2.0.0 endpoints and parameters', () => {
     const { client, calls } = capturingClient({ result: 'success', streams: 1 });
     await client.partner.trackCount({ spotify_track_id: '4cOdK2wGLETKBW3PvgPWqT' }, { query: { cache: false } });
     expect(calls[0].url).toBe(`${BASE}/partner/track/count?spotify_track_id=4cOdK2wGLETKBW3PvgPWqT&cache=false`);
+  });
+
+  it('account.usage() reads the balance of the key', async () => {
+    const body = { plan: 'Pro', status: 'active', requests: { total: 10, used: 4, left: 6 }, usage: null };
+    const { client, calls } = capturingClient(body);
+    await expect(client.account.usage({ days: 7 })).resolves.toEqual(body);
+    await client.account.usage();
+    expect(calls.map((c) => c.url)).toEqual([`${BASE}/usage?days=7`, `${BASE}/usage`]);
+  });
+
+  it('history and the download catalog', async () => {
+    const { client, calls } = capturingClient({});
+    await client.history.track({ id: 'spotify:track:4cOdK2wGLETKBW3PvgPWqT', from: '2026-11-25' });
+    await client.history.artist({ ids: ['4YRxDV8wJFPHPTeXepOstw', '3TVXtAsR1Inumwj472S9r4'] });
+    await client.history.watch({ type: 'track', id: '4cOdK2wGLETKBW3PvgPWqT' });
+    await client.history.unwatch({ type: 'track', id: '4cOdK2wGLETKBW3PvgPWqT' });
+    await client.downloads.catalog({ provider: 'youtube', limit: 10 });
+    expect(calls.map((c) => `${c.init.method} ${c.url.replace(BASE, '')}`)).toEqual([
+      'GET /history/track?id=4cOdK2wGLETKBW3PvgPWqT&from=2026-11-25',
+      'GET /history/artist?ids=4YRxDV8wJFPHPTeXepOstw%2C3TVXtAsR1Inumwj472S9r4',
+      'POST /history/watch?type=track&id=4cOdK2wGLETKBW3PvgPWqT',
+      'DELETE /history/watch?type=track&id=4cOdK2wGLETKBW3PvgPWqT',
+      'GET /download_catalog?provider=youtube&limit=10',
+    ]);
   });
 });

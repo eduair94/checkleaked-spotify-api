@@ -106,6 +106,9 @@ function resolveParam(p: RawParam): RawParam {
   return p;
 }
 
+/** Tags whose title is not the namespace a caller expects. */
+const TAG_NAMES: Record<string, string> = { 'Your key': 'Account' };
+
 const groups = new Map<string, TagGroup>();
 
 for (const [path, methods] of Object.entries(spec.paths)) {
@@ -114,7 +117,8 @@ for (const [path, methods] of Object.entries(spec.paths)) {
     // Admin/ops endpoints are marked x-internal in the spec; they must never become
     // SDK namespaces (they need an operator key and were removed from the SDK in 2.0.0).
     if (def['x-internal']) continue;
-    const tag = def.tags?.[0] ?? 'General';
+    const title = def.tags?.[0] ?? 'General';
+    const tag = TAG_NAMES[title] ?? title;
     const key = keyFor(method, path);
 
     const params: ParamDef[] = (def.parameters ?? []).map(resolveParam).map((p) => ({

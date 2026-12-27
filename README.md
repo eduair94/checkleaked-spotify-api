@@ -1,6 +1,6 @@
 # @checkleaked/spotify-api
 
-Zero-dependency, fully-typed TypeScript SDK for the **Spotify Data API** — 108 typed methods across 23 namespaces covering play counts, artists, tracks, albums, lyrics, playlists, charts, browse, podcasts, concerts, tracking, webhooks and AI analysis.
+Zero-dependency, fully-typed TypeScript SDK for the **Spotify Data API** — 117 typed methods across 25 namespaces covering play counts, artists, tracks, albums, lyrics, playlists, charts, browse, podcasts, concerts, tracking, webhooks and AI analysis.
 
 - 🟢 **Zero runtime dependencies** — built on native `fetch`.
 - 🌐 Runs on **Node 18+, Deno, Bun, edge runtimes and the browser**.
@@ -12,7 +12,7 @@ Zero-dependency, fully-typed TypeScript SDK for the **Spotify Data API** — 108
 
 **Links:** [API reference](https://spotify-proxy.checkleaked.cc/docs) · [Status page](https://spotify.checkleaked.cc/status) · [RapidAPI listing](https://rapidapi.com/airaudoeduardo/api/spotify81) · [Changelog](./CHANGELOG.md) · Support: admin@checkleaked.cc
 
-**Use it from an AI assistant:** the [Spotify Data MCP server](https://github.com/eduair94/spotify-data-mcp) puts play counts, monthly listeners, charts and catalog lookups into Claude, Cursor and VS Code.
+**Use it from an AI assistant:** `npx -y @checkleaked/spotify-api mcp` puts play counts, monthly listeners, charts and catalog lookups into Claude, Cursor and VS Code. [How](#mcp-server).
 
 ## Install
 
@@ -54,6 +54,51 @@ const status = await spotify.status();
 ```
 
 Methods return the payload directly. Endpoints that wrap their answer in `{ success, data, metadata }` (most `partner` and concert routes) are unwrapped to `data`; use `spotify.request({ method: 'GET', path, query })` when you need the whole envelope.
+
+## Balance and usage of your key
+
+```ts
+const spotify = createClient({ apiKey: process.env.SPOTIFY_API_KEY!, provider: 'proxy' });
+const { requests, forecast, usage } = await spotify.account.usage({ days: 30 }); // 7, 30 or 90
+console.log(requests.left, forecast?.runs_out_on, usage?.by_endpoint);
+```
+
+It is free, and it also answers for a key that ended or is used up. It needs a direct key; a RapidAPI key has its usage on
+the RapidAPI dashboard. Without code:
+
+```bash
+SPOTIFY_API_KEY=your-key npx -y @checkleaked/spotify-api usage
+```
+
+## MCP server
+
+One command puts the API into Claude, Cursor, VS Code or any app that speaks the Model Context Protocol. Nothing to install:
+
+```bash
+claude mcp add spotify --env SPOTIFY_API_KEY=your-key -- npx -y @checkleaked/spotify-api mcp
+```
+
+Claude Desktop, Cursor, Windsurf and other apps with a JSON file:
+
+```json
+{
+  "mcpServers": {
+    "spotify": {
+      "command": "npx",
+      "args": ["-y", "@checkleaked/spotify-api", "mcp"],
+      "env": { "SPOTIFY_API_KEY": "your-key" }
+    }
+  }
+}
+```
+
+VS Code: the same block in `.vscode/mcp.json`, under `servers` instead of `mcpServers`. On Windows, an app that does not find
+`npx` needs `"command": "cmd"` and `"args": ["/c", "npx", "-y", "@checkleaked/spotify-api", "mcp"]`.
+
+It takes a direct key: [a free trial or a paid one](https://spotify.checkleaked.cc/pricing). An app that takes a web address
+can use the hosted server instead: `https://spotify-proxy.checkleaked.cc/mcp` with `Authorization: Bearer your-key`. With
+Python, or with a RapidAPI key: `uvx checkleaked-spotify-mcp`
+([Spotify Data MCP](https://github.com/eduair94/spotify-data-mcp)).
 
 ## Play counts
 
@@ -252,7 +297,7 @@ const spotify = createClient({ apiKey, fetch: (url, init) => myFetch(url, init) 
 
 ## API reference
 
-All 23 namespaces and their methods. Every method takes a typed `params` object (where applicable) and an optional trailing `options?: { signal?, headers?, query? }`. The client itself also has `status()`.
+All 25 namespaces and their methods. Every method takes a typed `params` object (where applicable) and an optional trailing `options?: { signal?, headers?, query? }`. The client itself also has `status()`.
 
 | Namespace | # | Methods |
 | --- | --- | --- |
@@ -267,7 +312,8 @@ All 23 namespaces and their methods. Every method takes a typed `params` object 
 | `snapshots` | 2 | `list`, `create` |
 | `users` | 2 | `profile`, `followers` |
 | `charts` | 6 | `topByMonthlyListeners`, `top200Tracks`, `topArtists`, `topAlbums`, `viralTracks`, `topByFollowers` |
-| `downloads` | 2 | `track`, `soundcloud` |
+| `downloads` | 4 | `track`, `soundcloud`, `catalog`, `catalogStats` |
+| `history` | 6 | `track`, `artist`, `watchlist`, `watch`, `unwatch`, `status` |
 | `browse` | 5 | `categories`, `category`, `featuredPlaylists`, `newReleases`, `recommendations` |
 | `audiobooks` | 3 | `get`, `getById`, `chapters` |
 | `shows` | 3 | `get`, `getById`, `episodes` |
@@ -278,6 +324,7 @@ All 23 namespaces and their methods. Every method takes a typed `params` object 
 | `webhooks` | 6 | `get`, `register`, `stats`, `delete`, `test`, `deliveries` |
 | `tracking` | 7 | `track`, `untrack`, `items`, `item`, `logs`, `stats`, `health` |
 | `ai` | 13 | `health`, `types`, `analyze`, `chartTrends`, `artistSummary`, `albumReview`, `trackDeepDive`, `playlistCurator`, `marketComparison`, `genreLandscape`, `moodProfile`, `viralPotential`, `custom` |
+| `account` | 1 | `usage` |
 | `health` | 6 | `ping`, `status`, `get`, `instance` *(deprecated)*, `cluster` *(deprecated)*, `clusterStrict` *(deprecated)* |
 
 > **Response typing.** Request parameters are precisely typed from the API's OpenAPI spec. Response payload types for most endpoints were inferred from real API responses (via [quicktype](https://quicktype.io/)); `status()` and `tracks.counts()` have hand-written types; the remaining endpoints (AI analysis, downloads, webhook mutations) return `unknown` — cast to your own type as needed.

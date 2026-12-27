@@ -8,7 +8,7 @@ export const PROVIDERS = {
 } satisfies Record<Provider, { baseUrl: string; host: string | undefined }>;
 
 /** Version of this SDK (kept in sync with package.json). */
-export const SDK_VERSION = '2.1.0';
+export const SDK_VERSION = '2.2.0';
 /** Versioned so the API can tell SDK traffic (and SDK versions) apart in its logs. */
 export const DEFAULT_USER_AGENT = `@checkleaked/spotify-api/${SDK_VERSION}`;
 export const DEFAULT_TIMEOUT_MS = 30_000;
