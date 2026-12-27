@@ -108,6 +108,18 @@ describe('local MCP bridge', () => {
     expect(written.map((m) => m.id)).toEqual([2]);
   });
 
+  it('still answers the rest of a list when one of its calls is cancelled', async () => {
+    const cancel = line({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 2 } });
+    for (const chunks of [[line([call(2), call(3)]) + cancel], [line([call(2), call(3)]), cancel]]) {
+      const { written } = await run(chunks, async (message) => {
+        if (!Array.isArray(message)) return new Response(null, { status: 202 });
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        return json(message.map(({ id }) => ({ jsonrpc: '2.0', id, result: {} })));
+      });
+      expect(written).toEqual([[{ jsonrpc: '2.0', id: 3, result: {} }]]);
+    }
+  });
+
   it('does not wait for a server that keeps the stream open after its answer', async () => {
     let closed = false;
     const body = new ReadableStream<Uint8Array>({
@@ -153,6 +165,12 @@ describe('command line', () => {
       expect(keyProblem(app, key)).toContain('DEMO_KEY');
       expect(keyProblem(app, key)).not.toContain('secret');
     }
+  });
+
+  it('refuses a key of another service, without showing it', () => {
+    const picky: LocalApp = { ...app, otherKey: { pattern: /^other-/, message: 'That is a key of Other.' } };
+    expect(keyProblem(picky, 'other-secret')).toBe('That is a key of Other.');
+    expect(keyProblem(picky, 'rc_abc')).toBeUndefined();
   });
 
   it('says how to start it and where to get a key', () => {

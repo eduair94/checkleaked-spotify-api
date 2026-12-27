@@ -25,6 +25,8 @@ export interface LocalApp {
   keyEnv: string[];
   /** Page where a person gets a key. */
   keyUrl: string;
+  /** A key of another service that people have in the same variable, and what to say instead of sending it. */
+  otherKey?: { pattern: RegExp; message: string };
 }
 
 interface RpcMessage {
@@ -136,7 +138,8 @@ export async function bridge(options: BridgeOptions): Promise<void> {
       const id = (message as RpcMessage).params?.requestId as string | number;
       const controller = running.get(id);
       running.delete(id);
-      controller?.abort();
+      // A list of messages goes on while one of them is still wanted.
+      if (![...running.values()].includes(controller!)) controller?.abort();
     }
     // Noted now and not when it is sent, so a cancellation that comes right behind finds it.
     const controller = new AbortController();
@@ -222,8 +225,9 @@ export function keyFromEnv(app: LocalApp, env: Record<string, string | undefined
   return app.keyEnv.map((name) => env[name]?.trim()).find(Boolean);
 }
 
-/** What is wrong with a key that cannot travel in a header, without showing the key. */
+/** Why a key is not sent, without showing it: it cannot travel in a header or it is of another service. */
 export function keyProblem(app: LocalApp, key: string | undefined): string | undefined {
+  if (key && app.otherKey?.pattern.test(key)) return app.otherKey.message;
   if (!key || /^[\x21-\x7e]+$/.test(key)) return undefined;
   return `The key in ${app.keyEnv.join(' or ')} has a space, a line break or another character that keys do not have. Copy it again.`;
 }
