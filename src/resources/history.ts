@@ -39,29 +39,49 @@ export interface ArtistHistoryPoint {
 }
 
 /** Daily series of one item, oldest day first. */
-export interface HistorySeries<Point> {
+export interface HistoryItem<Point> {
   id: string;
   name?: string | null;
+  points: Point[];
+}
+
+/** The answer for one item (`id`). */
+export interface HistorySeries<Point> extends HistoryItem<Point> {
   from?: string;
   to?: string;
-  points: Point[];
   [key: string]: unknown;
 }
 
+/** The answer for several items (`ids`). */
+export interface HistoryList<Point> {
+  from?: string;
+  to?: string;
+  items: HistoryItem<Point>[];
+  /** Ids without history yet. */
+  missing: string[];
+  [key: string]: unknown;
+}
+
+type ManyItems = HistoryRangeParams & { ids: IdList };
+
 /** Daily play counts and monthly listeners, collected since 2026-11-25. */
 export class HistoryResource extends Resource {
-  /** Daily lifetime play count of a track and the plays it gained each day. With `ids`, one series per track. */
-  track(params: HistoryRangeParams, options?: RequestOverrides): Promise<HistorySeries<TrackHistoryPoint>> {
-    return this.client.get<HistorySeries<TrackHistoryPoint>>(
+  /** Daily lifetime play count of a track and the plays it gained each day. With `ids`, one series per track in `items`. */
+  track(params: ManyItems, options?: RequestOverrides): Promise<HistoryList<TrackHistoryPoint>>;
+  track(params: HistoryRangeParams, options?: RequestOverrides): Promise<HistorySeries<TrackHistoryPoint>>;
+  track(params: HistoryRangeParams, options?: RequestOverrides): Promise<unknown> {
+    return this.client.get<unknown>(
       '/history/track',
       { id: params.id, ids: params.ids, from: params.from, to: params.to },
       options,
     );
   }
 
-  /** Daily monthly listeners, followers and world rank of an artist. With `ids`, one series per artist. */
-  artist(params: HistoryRangeParams, options?: RequestOverrides): Promise<HistorySeries<ArtistHistoryPoint>> {
-    return this.client.get<HistorySeries<ArtistHistoryPoint>>(
+  /** Daily monthly listeners, followers and world rank of an artist. With `ids`, one series per artist in `items`. */
+  artist(params: ManyItems, options?: RequestOverrides): Promise<HistoryList<ArtistHistoryPoint>>;
+  artist(params: HistoryRangeParams, options?: RequestOverrides): Promise<HistorySeries<ArtistHistoryPoint>>;
+  artist(params: HistoryRangeParams, options?: RequestOverrides): Promise<unknown> {
+    return this.client.get<unknown>(
       '/history/artist',
       { id: params.id, ids: params.ids, from: params.from, to: params.to },
       options,

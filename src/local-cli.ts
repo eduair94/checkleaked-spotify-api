@@ -63,23 +63,22 @@ export async function bridge(options: BridgeOptions): Promise<void> {
 
   const reply = (message: RpcMessage) => options.write(JSON.stringify(message));
 
-  async function forward(message: RpcMessage | RpcMessage[]): Promise<void> {
-    const waiting = new Set(
-      asList(message)
-        .filter(isRequest)
-        .map((m) => m.id as string | number),
-    );
-    const controller = new AbortController();
+  async function forward(message: RpcMessage | RpcMessage[], controller: AbortController): Promise<void> {
+    // Cancelled before it was sent.
+    if (controller.signal.aborted) return;
+    const waiting = new Set(requestIds(message));
+    const asked = waiting.size > 0;
     const timer = setTimeout(() => controller.abort(new Error('The server took too long to answer.')), timeoutMs);
-    for (const id of waiting) running.set(id, controller);
 
     const deliver = (answer: RpcMessage | RpcMessage[]) => {
-      for (const one of asList(answer)) {
-        if (one.method === undefined && one.id != null) waiting.delete(one.id);
+      const wanted = asList(answer).filter((one) => {
         const version = (one.result as { protocolVersion?: unknown } | undefined)?.protocolVersion;
         if (typeof version === 'string') protocol = version;
-      }
-      options.write(JSON.stringify(answer));
+        if (one.method !== undefined || one.id == null) return true;
+        waiting.delete(one.id);
+        return running.get(one.id) === controller;
+      });
+      if (wanted.length > 0) options.write(JSON.stringify(Array.isArray(answer) ? wanted : wanted[0]));
     };
 
     let failure = 'The server closed the connection without an answer.';
@@ -103,6 +102,8 @@ export async function bridge(options: BridgeOptions): Promise<void> {
         for await (const data of eventData(response.body)) {
           const answer = parse(data);
           if (answer) deliver(answer);
+          // Everything is answered: do not wait for a server that keeps the stream open.
+          if (asked && waiting.size === 0) break;
         }
       } else {
         const text = await response.text();
@@ -137,7 +138,10 @@ export async function bridge(options: BridgeOptions): Promise<void> {
       running.delete(id);
       controller?.abort();
     }
-    const task = ready.then(() => forward(message));
+    // Noted now and not when it is sent, so a cancellation that comes right behind finds it.
+    const controller = new AbortController();
+    for (const id of requestIds(message)) running.set(id, controller);
+    const task = ready.then(() => forward(message, controller));
     if (method === 'initialize' || method === 'notifications/initialized') ready = task;
     pending.add(task);
     void task.finally(() => pending.delete(task));
@@ -158,12 +162,16 @@ export async function bridge(options: BridgeOptions): Promise<void> {
 
 const asList = <T>(value: T | T[]): T[] => (Array.isArray(value) ? value : [value]);
 
-const isRequest = (message: RpcMessage): boolean => typeof message.method === 'string' && message.id != null;
+const isObject = (value: unknown): boolean => typeof value === 'object' && value !== null;
+
+/** Ids of the messages that need an answer. */
+const requestIds = (message: RpcMessage | RpcMessage[]): Array<string | number> =>
+  asList(message).flatMap((one) => (typeof one.method === 'string' && one.id != null ? [one.id] : []));
 
 function parse(text: string): RpcMessage | RpcMessage[] | null {
   try {
     const value: unknown = JSON.parse(text);
-    return typeof value === 'object' && value !== null ? (value as RpcMessage | RpcMessage[]) : null;
+    return asList(value).every(isObject) ? (value as RpcMessage | RpcMessage[]) : null;
   } catch {
     return null;
   }
@@ -174,20 +182,25 @@ async function* eventData(body: ReadableStream<Uint8Array>): AsyncGenerator<stri
   const decoder = new TextDecoder();
   const reader = body.getReader();
   let rest = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    rest += done ? '\n\n' : decoder.decode(value, { stream: true });
-    const events = rest.replace(/\r\n/g, '\n').split('\n\n');
-    rest = events.pop() ?? '';
-    for (const event of events) {
-      const data = event
-        .split('\n')
-        .filter((line) => line.startsWith('data:'))
-        .map((line) => line.slice(5).trimStart())
-        .join('\n');
-      if (data) yield data;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      rest += done ? '\n\n' : decoder.decode(value, { stream: true });
+      const events = rest.replace(/\r\n/g, '\n').split('\n\n');
+      rest = events.pop() ?? '';
+      for (const event of events) {
+        const data = event
+          .split('\n')
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trimStart())
+          .join('\n');
+        if (data) yield data;
+      }
+      if (done) return;
     }
-    if (done) return;
+  } finally {
+    // Frees the connection when the reader stops before the end. A stream that already failed has nothing to free.
+    reader.cancel().catch(() => undefined);
   }
 }
 
@@ -195,18 +208,8 @@ async function* eventData(body: ReadableStream<Uint8Array>): AsyncGenerator<stri
 function readableError(text: string): string {
   const body = parse(text) as Record<string, unknown> | null;
   const nested = body?.error as { message?: unknown } | string | undefined;
-  const found = [body?.message, typeof nested === 'object' ? nested?.message : nested].find(
-    (value) => typeof value === 'string',
-  );
-  return (
-    (found as string | undefined) ??
-    (text
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 200) ||
-      'no details')
-  );
+  const found = [body?.message, typeof nested === 'object' ? nested?.message : nested].find((value) => typeof value === 'string');
+  return (found as string | undefined) ?? (text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) || 'no details');
 }
 
 function reason(error: unknown): string {
@@ -217,6 +220,12 @@ function reason(error: unknown): string {
 /** The key from the environment, or undefined. */
 export function keyFromEnv(app: LocalApp, env: Record<string, string | undefined>): string | undefined {
   return app.keyEnv.map((name) => env[name]?.trim()).find(Boolean);
+}
+
+/** What is wrong with a key that cannot travel in a header, without showing the key. */
+export function keyProblem(app: LocalApp, key: string | undefined): string | undefined {
+  if (!key || /^[\x21-\x7e]+$/.test(key)) return undefined;
+  return `The key in ${app.keyEnv.join(' or ')} has a space, a line break or another character that keys do not have. Copy it again.`;
 }
 
 export function help(app: LocalApp): string {
@@ -233,12 +242,7 @@ export function help(app: LocalApp): string {
 }
 
 /** Read the balance and usage of the key. Resolves the exit code. */
-async function usage(
-  app: LocalApp,
-  key: string | undefined,
-  days: string | undefined,
-  headers: Record<string, string>,
-): Promise<number> {
+async function usage(app: LocalApp, key: string | undefined, days: string | undefined, headers: Record<string, string>): Promise<number> {
   if (!key) {
     process.stderr.write(`Put your key in ${app.keyEnv[0]}. Get one at ${app.keyUrl}\n`);
     return 1;
@@ -265,21 +269,18 @@ export async function runCli(app: LocalApp, args: string[] = process.argv.slice(
   // An app that starts the package without arguments wants the MCP server; a person in a terminal wants the help.
   const command = args[0] ?? (process.stdin.isTTY ? 'help' : 'mcp');
   const key = keyFromEnv(app, process.env);
-  const headers: Record<string, string> = {
-    'user-agent': `${app.name}/${app.version}`,
-    ...(key ? { [app.keyHeader]: key } : {}),
-  };
+  const problem = command === 'mcp' || command === 'usage' ? keyProblem(app, key) : undefined;
+  if (problem) {
+    process.stderr.write(`${problem}\n`);
+    return 1;
+  }
+  const headers: Record<string, string> = { 'user-agent': `${app.name}/${app.version}`, ...(key ? { [app.keyHeader]: key } : {}) };
 
   if (command === 'mcp') {
     if (!key) process.stderr.write(`${app.name}: no key in ${app.keyEnv[0]}. Get one at ${app.keyUrl}\n`);
     // The app closed: nobody reads the answers any more.
     process.stdout.on('error', () => process.exit(0));
-    await bridge({
-      url: app.mcpUrl,
-      headers,
-      input: process.stdin,
-      write: (line) => process.stdout.write(`${line}\n`),
-    });
+    await bridge({ url: app.mcpUrl, headers, input: process.stdin, write: (line) => process.stdout.write(`${line}\n`) });
     return 0;
   }
   if (command === 'usage') return usage(app, key, args[1], headers);

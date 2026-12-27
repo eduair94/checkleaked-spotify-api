@@ -22,6 +22,7 @@ export const DEFAULT_GATEWAY_TIMEOUT_RETRIES = 1;
 /** Fully-resolved configuration used internally by the client. */
 export interface ResolvedConfig {
   apiKey: string;
+  provider: Provider;
   baseUrl: string;
   host?: string;
   timeoutMs: number;
@@ -82,6 +83,7 @@ export function resolveConfig(config: ClientConfig = {}): ResolvedConfig {
 
   return {
     apiKey,
+    provider,
     baseUrl,
     host,
     timeoutMs: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,

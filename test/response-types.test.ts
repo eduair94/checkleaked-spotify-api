@@ -94,6 +94,20 @@ export const failed: number = tracked[1].failedRequestsCount;
     expect(typeErrors(source)).toEqual([]);
   });
 
+  it('give one series per item when history is asked with ids', () => {
+    const source = `
+import { createClient } from '../src/index';
+const { history } = createClient({ apiKey: 'k' });
+export async function read() {
+  const one = await history.track({ id: 'a' });
+  const many = await history.track({ ids: ['a', 'b'] });
+  const artists = await history.artist({ ids: 'a,b' });
+  return [one.points[0].streams, many.items[0].points[0].playcount, many.missing[0], artists.items[0].points[0].followers];
+}
+`;
+    expect(typeErrors(source, ['node'])).toEqual([]);
+  });
+
   it('make reading a record without a guard a type error', () => {
     const source = `${imports}
 export function counts(cluster: GetHealthClusterData, strict: GetHealthClusterStrictData, instance: GetHealthInstanceData) {

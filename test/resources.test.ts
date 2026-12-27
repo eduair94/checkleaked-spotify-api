@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { createClient, SpotifyApiClient } from '../src/index';
+import { createClient, SpotifyApiClient, type ClientConfig } from '../src/index';
 import type { FetchLike } from '../src/types/common';
 
 const BASE = 'https://spotify81.p.rapidapi.com';
 
-function capturingClient(body: unknown = { success: true, data: { ok: true } }) {
+function capturingClient(body: unknown = { success: true, data: { ok: true } }, config: Partial<ClientConfig> = {}) {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const fetchMock: FetchLike = async (url, init) => {
     calls.push({ url, init: init! });
@@ -12,7 +12,7 @@ function capturingClient(body: unknown = { success: true, data: { ok: true } }) 
       headers: { 'content-type': 'application/json' },
     });
   };
-  return { client: createClient({ apiKey: 'k', fetch: fetchMock }), calls };
+  return { client: createClient({ apiKey: 'k', fetch: fetchMock, ...config }), calls };
 }
 
 describe('resource namespaces', () => {
@@ -304,10 +304,16 @@ describe('2.0.0 endpoints and parameters', () => {
 
   it('account.usage() reads the balance of the key', async () => {
     const body = { plan: 'Pro', status: 'active', requests: { total: 10, used: 4, left: 6 }, usage: null };
-    const { client, calls } = capturingClient(body);
+    const { client, calls } = capturingClient(body, { provider: 'proxy', baseUrl: 'https://direct.test' });
     await expect(client.account.usage({ days: 7 })).resolves.toEqual(body);
     await client.account.usage();
-    expect(calls.map((c) => c.url)).toEqual([`${BASE}/usage?days=7`, `${BASE}/usage`]);
+    expect(calls.map((c) => c.url)).toEqual(['https://direct.test/usage?days=7', 'https://direct.test/usage']);
+  });
+
+  it('account.usage() is not sent to RapidAPI, which does not have it', async () => {
+    const { client, calls } = capturingClient();
+    await expect(client.account.usage()).rejects.toMatchObject({ code: 'CONFIG' });
+    expect(calls).toEqual([]);
   });
 
   it('history and the download catalog', async () => {

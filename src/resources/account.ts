@@ -1,3 +1,4 @@
+import { SpotifyApiError } from '../errors';
 import type { KeyUsage } from '../key-usage';
 import type { RequestOverrides } from '../types/common';
 import { Resource } from './base';
@@ -16,7 +17,13 @@ export class AccountResource extends Resource {
    * Free: it is not counted, and it also answers for a key that ended or is used up. Direct keys only
    * (`provider: 'proxy'`); a RapidAPI key has its usage on the RapidAPI dashboard.
    */
-  usage(params: AccountUsageParams = {}, options?: RequestOverrides): Promise<KeyUsage> {
+  async usage(params: AccountUsageParams = {}, options?: RequestOverrides): Promise<KeyUsage> {
+    if (this.client.config.provider === 'rapidapi') {
+      throw new SpotifyApiError({
+        message: "account.usage() needs a direct key and provider: 'proxy'. RapidAPI shows the usage of its keys.",
+        code: 'CONFIG',
+      });
+    }
     return this.client.get<KeyUsage>('/usage', { days: params.days }, options);
   }
 }
