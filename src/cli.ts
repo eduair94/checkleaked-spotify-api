@@ -5,7 +5,8 @@ void runCli({
   name: '@checkleaked/spotify-api',
   version: SDK_VERSION,
   title: 'Spotify Data API',
-  mcpUrl: 'https://spotify-proxy.checkleaked.cc/mcp',
+  // A RapidAPI key never gets here (otherKey); without this the server takes a key of an unusual shape for one.
+  mcpUrl: 'https://spotify-proxy.checkleaked.cc/mcp?provider=direct',
   usageUrl: `${PROVIDERS.proxy.baseUrl}/usage`,
   keyHeader: 'x-rapidapi-key',
   keyEnv: ['SPOTIFY_API_KEY'],

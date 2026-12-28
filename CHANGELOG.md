@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1 - 2026-12-28
+
+### Fixed
+
+- `npx -y @checkleaked/spotify-api mcp` with the key of a custom plan: the hosted server took its shape for a RapidAPI key
+  and refused it. Keys that start with `sapi_` always worked.
+
 ## 2.2.0 - 2026-12-27
 
 ### Added

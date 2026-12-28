@@ -1,6 +1,6 @@
 {
   "name": "@checkleaked/spotify-api",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Zero-dependency TypeScript SDK and local MCP server for the Spotify Data API (checkleaked). RapidAPI spotify81-compatible. Fully typed coverage of every endpoint.",
   "type": "module",
   "main": "./dist/index.cjs",
